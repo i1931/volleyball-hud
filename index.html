@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volleyball Live Rally HUD</title>
+<meta name="claude:search" content="ใส่สกอร์บอร์ดแบบเกมทับคลิปวอลเลย์บอล 1v1 หรือ 2v2 พร้อมแผนที่สนาม เวลาแรลลี่ และสถิติผู้เล่น Volleyball video HUD overlay, rally tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#eef2f8;--fg:#12213a;--btn:#fff;color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1628;--fg:#e8eefc;--btn:#182a47}}
+:root[data-theme=dark]{--bg:#0b1628;--fg:#e8eefc;--btn:#182a47}
+*{box-sizing:border-box;font-family:Kanit,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg)}
+main{max-width:440px;margin:auto;padding:10px}
+canvas{width:100%;display:block;touch-action:none;border-radius:8px}
+div{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button,select,label{background:var(--btn);color:var(--fg);border:2px solid #8aa0c455;border-radius:8px;padding:8px 10px;font-size:14px;flex:1;text-align:center}
+button.on{border-color:#19b9e0;font-weight:600}
+input[type=file]{display:none}input[type=range]{width:100%}
+p{margin:6px 0;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<div><button id="live">เปิดกล้องสด</button><label>เลือกคลิป<input type="file" id="file" accept="video/*"></label>
+<select id="mode" aria-label="โหมด"><option value="1">1v1</option><option value="2" selected>2v2</option></select>
+<select id="court" aria-label="ขนาดสนาม"><option value="8,16">ชายหาด 8×16 ม.</option><option value="9,18">ในร่ม 9×18 ม.</option></select></div>
+<p id="hint" aria-live="polite">กด “เลือกคลิป” ก่อน (ถ่ายกล้องนิ่ง เห็นครบทั้งสนาม)</p>
+<canvas id="c" width="720" height="1280"></canvas>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="เลื่อนเวลา">
+<div><button id="play">เล่น / หยุด</button><button id="slow">สโลว์ 0.5×</button><button id="cal">ตั้งมุมสนาม</button></div>
+<div id="players"></div>
+<div><button id="hit">ตีบอล +1</button><button id="pa">ทีมฟ้าได้แต้ม</button><button id="pb">ทีมส้มได้แต้ม</button><button id="undo">ย้อน</button></div>
+<div id="names"></div>
+</main>
+<video id="v" playsinline muted hidden></video>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),v=$('v');
+const COL=['#3fe0f5','#ff7359'];
+let names=['น้ำ','ฟ้า','ภูมิ','ต้น'],tracks=[[],[],[],[]],events=[],corners=[],H=null,sel=0,calib=false,drag=null,last=0,box={x:0,y:320,w:720,h:405};
+const ids=()=>$('mode').value==='1'?[0,2]:[0,1,2,3],team=i=>i<2?0:1,size=()=>$('court').value.split(',').map(Number),say=s=>$('hint').textContent=s;
+function ui(){
+ if(!ids().includes(sel))sel=0;
+ $('players').replaceChildren(...ids().map(i=>{const b=document.createElement('button');b.textContent=names[i];b.style.color=team(i)?'#e5533a':'#0e9fc4';b.className=i===sel?'on':'';b.onclick=()=>{sel=i;ui()};return b}));
+ $('names').replaceChildren(...ids().map(i=>{const l=document.createElement('label'),n=document.createElement('button');n.textContent='เปลี่ยนชื่อ '+names[i];l.style.padding=0;l.style.border=0;
+  n.style.width='100%';n.onclick=()=>{const t=document.createElement('input');t.value=names[i];t.maxLength=10;t.style.width='100%';t.onchange=()=>{names[i]=t.value||names[i];ui()};l.replaceChildren(t);t.focus()};l.append(n);return l}));
+}
+function solve(){
+ const[W,L]=size(),dst=[[0,0],[W,0],[W,L],[0,L]],A=[];
+ corners.forEach(([x,y],i)=>{const[X,Y]=dst[i];A.push([x,y,1,0,0,0,-x*X,-y*X,X],[0,0,0,x,y,1,-x*Y,-y*Y,Y])});
+ for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];
+  if(Math.abs(A[i][i])<1e-9)return null;
+  for(let r=0;r<8;r++)if(r!==i){const f=A[r][i]/A[i][i];A[r]=A[r].map((a,k)=>a-f*A[i][k])}}
+ return A.map((r,i)=>r[8]/r[i]);
+}
+const map=([x,y])=>{const d=H[6]*x+H[7]*y+1;return[(H[0]*x+H[1]*y+H[2])/d,(H[3]*x+H[4]*y+H[5])/d]};
+function at(i,t){const k=tracks[i];if(!k.length||t<k[0][0])return null;let n=k.findIndex(p=>p[0]>t);if(n<0)return k.at(-1).slice(1);
+ const a=k[n-1],b=k[n],f=(t-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
+function stats(i,from,t){let d=0,top=0,p=null;if(H)for(let s=from;s<=t;s+=.25){const q=at(i,s);if(!q){p=null;continue}const m=map(q);if(p){const e=Math.hypot(m[0]-p[0],m[1]-p[1]);d+=e;top=Math.max(top,e*4*3.6)}p=m}return{d,top}}
+function text(s,x,y,size,col='#fff',al='left'){g.font=`600 ${size}px Kanit,sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)}
+function panel(x,y,w,h){g.fillStyle='#13233d';g.fillRect(x,y,w,h);g.strokeStyle='#33496e';g.lineWidth=2;g.strokeRect(x,y,w,h)}
+function draw(){
+ const t=v.currentTime||0,past=events.filter(e=>e.t<=t),pts=past.filter(e=>e.type==='point'),from=pts.length?Math.max(...pts.map(e=>e.t)):0;
+ const hits=past.filter(e=>e.type==='hit'&&e.t>=from),score=[0,1].map(k=>pts.filter(e=>e.team===k).length);
+ g.fillStyle='#0b1628';g.fillRect(0,0,720,1280);
+ g.fillStyle='#e0274a';g.fillRect(20,20,190,44);text('● LIVE RALLY',115,52,24,'#fff','center');
+ text($('mode').value==='1'?'ดวล 1v1':'ทีม 2v2',700,52,26,'#9fb0cc','right');
+ [0,1].forEach(k=>text(ids().filter(i=>team(i)===k).map(i=>names[i]).join(' + '),k?690:30,145,44,COL[k],k?'right':'left'));
+ text(score.join('  :  '),360,215,60,'#fff','center');
+ panel(10,230,700,80);const r=t-from;
+ [['เวลาแรลลี่',String(Math.floor(r/60)).padStart(2,'0')+':'+(r%60).toFixed(2).padStart(5,'0')],['ตีบอล',hits.length],['ระยะวิ่งรวม',ids().reduce((s,i)=>s+stats(i,from,t).d,0).toFixed(1)+' ม.']].forEach(([a,b],n)=>{text(a,35+n*240,258,20,'#9fb0cc');text(b,35+n*240,298,36)});
+ g.fillStyle='#000';g.fillRect(0,320,720,405);
+ if(v.videoWidth){const s=Math.min(720/v.videoWidth,405/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;box={x:(720-w)/2,y:320+(405-h)/2,w,h};g.drawImage(v,box.x,box.y,w,h)}
+ ids().forEach((i,n)=>{
+  const p=at(i,t),st=stats(i,from,t),stamina=Math.max(10,Math.round(99-stats(i,v.srcObject?from:0,t).d/8)),y=745+n*128,col=COL[team(i)];
+  if(p){const x=box.x+p[0]*box.w,fy=box.y+p[1]*box.h;g.strokeStyle=col;g.lineWidth=5;g.beginPath();g.ellipse(x,fy,32,10,0,0,7);g.stroke();
+   const ty=Math.max(325,fy-145);panel(x-62,ty,124,36);text(names[i],x-52,ty+27,22,col);text(stamina,x+52,ty+27,22,'#fff','right')}
+  panel(10,y,440,118);text(names[i],25,y+38,30,col);text('พลังกาย '+stamina,435,y+38,28,'#fff','right');
+  g.fillStyle=col;g.fillRect(25,y+50,410*stamina/99,8);
+  [['ระยะ',st.d.toFixed(1)+' ม.'],['ตีบอล',hits.filter(e=>e.p===i).length],['เร็วสุด',st.top?st.top.toFixed(1)+' กม./ชม.':'–']].forEach(([a,b],k)=>{text(a,25+k*130,y+80,18,'#9fb0cc');text(b,25+k*130,y+107,24)});
+ });
+ panel(465,745,245,502);text('แผนที่สนาม',480,778,22);
+ const[W,L]=size(),m=Math.min(205/W,430/L),ox=587-W*m/2,oy=800;
+ g.strokeStyle='#8aa0c4';g.strokeRect(ox,oy,W*m,L*m);g.strokeStyle='#ffd23f';g.beginPath();g.moveTo(ox-8,oy+L*m/2);g.lineTo(ox+W*m+8,oy+L*m/2);g.stroke();
+ if(H)ids().forEach(i=>{const p=at(i,t);if(!p)return;const q=map(p),x=Math.max(475,Math.min(700,ox+q[0]*m)),y=Math.max(790,Math.min(1235,oy+q[1]*m));g.fillStyle=COL[team(i)];g.beginPath();g.arc(x,y,11,0,7);g.fill();text(names[i],x,y-16,18,'#fff','center')});
+ g.fillStyle='#ffd23f';corners.forEach(([x,y])=>{if(calib)g.fillRect(box.x+x*box.w-6,box.y+y*box.h-6,12,12)});
+ if(isFinite(v.duration))$('seek').value=t/v.duration*1000;
+}
+function loop(){if(drag&&!v.paused)record();draw();requestAnimationFrame(loop)}
+function pos(e){const r=c.getBoundingClientRect(),x=((e.clientX-r.left)*720/r.width-box.x)/box.w,y=((e.clientY-r.top)*1280/r.height-box.y)/box.h;return x>=0&&x<=1&&y>=0&&y<=1?[x,y]:null}
+function record(){const t=v.currentTime,a=Math.min(last,t);if(v.srcObject&&t-last<.1&&t>last)return;tracks[sel]=tracks[sel].filter(k=>k[0]<a||k[0]>t+.03);tracks[sel].push([t,...drag]);tracks[sel].sort((p,q)=>p[0]-q[0]);last=t}
+c.onpointerdown=e=>{const p=pos(e);if(!p||!v.videoWidth)return;c.setPointerCapture(e.pointerId);
+ if(calib){corners.push(p);const steps=['ไกลซ้าย','ไกลขวา','ใกล้ขวา','ใกล้ซ้าย'];
+  if(corners.length<4)say('แตะมุม'+steps[corners.length]);else{H=solve();calib=false;say(H?'ตั้งสนามแล้ว เลือกผู้เล่น กดเล่น แล้วกดค้างลากตามเท้า':'มุมไม่ถูกต้อง กด “ตั้งมุมสนาม” ใหม่')}return}
+ drag=p;last=v.currentTime;record()};
+c.onpointermove=e=>{if(drag){drag=pos(e)||drag;if(v.paused)record()}};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;stop();v.src=URL.createObjectURL(f);v.load();tracks=[[],[],[],[]];events=[];corners=[];H=null;calib=true;say('แตะมุมสนามบนคลิป เริ่มจากมุมไกลซ้าย')};
+v.onloadeddata=()=>v.currentTime=.01;
+v.onerror=()=>say('เปิดคลิปนี้ไม่ได้ ลองใช้ไฟล์ MP4 (H.264)');
+$('play').onclick=()=>v.paused?v.play():v.pause();
+$('slow').onclick=e=>{v.playbackRate=v.playbackRate===1?.5:1;e.target.classList.toggle('on',v.playbackRate<1)};
+$('cal').onclick=()=>{corners=[];H=null;calib=true;say('แตะมุมไกลซ้ายของสนาม')};
+const reset=()=>{tracks=[[],[],[],[]];events=[];corners=[];H=null;calib=true};
+function stop(){v.srcObject?.getTracks().forEach(k=>k.stop());v.srcObject=null}
+$('live').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});stop();v.removeAttribute('src');v.srcObject=s;v.playbackRate=1;await v.play();reset();say('กล้องสดแล้ว ตั้งมือถือให้นิ่ง แล้วแตะมุมสนามไกลซ้าย')}catch{say('เปิดกล้องไม่ได้ อนุญาตกล้องในเบราว์เซอร์ หรือเปิดเว็บนี้ผ่าน GitHub Pages')}};
+$('seek').oninput=e=>{if(isFinite(v.duration))v.currentTime=e.target.value/1000*v.duration};
+const add=o=>{const t=v.currentTime;events.push({t,...o});if(v.srcObject&&o.type==='point')tracks=tracks.map(k=>k.length?[[t,...k.at(-1).slice(1)]]:k)};
+$('hit').onclick=()=>add({type:'hit',p:sel});
+$('pa').onclick=()=>add({type:'point',team:0});
+$('pb').onclick=()=>add({type:'point',team:1});
+$('undo').onclick=()=>events.pop();
+$('mode').onchange=ui;$('court').onchange=()=>{if(corners.length===4)H=solve()};
+ui();loop();
+</script>
+</body>
+</html>
