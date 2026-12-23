@@ -44,22 +44,23 @@
   .hud-top {
     position: absolute;
     top: 12px; left: 12px; right: 12px;
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 8px;
     z-index: 10; pointer-events: none;
   }
-  .score-badge {
-    min-width: 72px; padding: 6px 12px; border-radius: 16px;
+  .stat-badge {
+    min-width: 68px; padding: 6px 10px; border-radius: 16px;
     background: var(--surface); backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border); text-align: center;
   }
-  #pct { font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--muted); }
-  .score-label { font-size: 10px; color: var(--muted); }
+  #pct { font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--muted); }
+  #spd { font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--accent); }
+  .stat-label { font-size: 10px; color: var(--muted); }
   .tip-pill {
-    flex: 1; padding: 10px 14px; border-radius: 16px;
+    flex: 1; min-width: 0; padding: 10px 12px; border-radius: 16px;
     background: var(--surface); backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--border); font-size: 14px;
+    border: 1px solid var(--border); font-size: 13px;
     display: flex; align-items: center; gap: 8px;
   }
   .dot {
@@ -110,13 +111,17 @@
   <video id="v" playsinline muted autoplay></video>
   <canvas id="c"></canvas>
   <div class="hud-top">
-    <div class="score-badge">
+    <div class="stat-badge">
       <div id="pct">--%</div>
-      <div class="score-label">ความถูกต้อง</div>
+      <div class="stat-label">ความถูกต้อง</div>
     </div>
     <div class="tip-pill">
       <span id="ballDot" class="dot"></span>
       <span id="tip">กดเปิดกล้อง แล้วตั้งมือถือให้เห็นทั้งตัว</span>
+    </div>
+    <div class="stat-badge">
+      <div id="spd">--</div>
+      <div class="stat-label">กม./ชม.</div>
     </div>
   </div>
 </div>
@@ -151,11 +156,15 @@ let running = false;
 let ballState = 'idle';
 let heldScore = null;
 let lastBall = null;
+let prevBallRaw = null;
+let currentKmh = 0;
+let peakKmh = 0;
 let missFrames = 0;
 let frameCount = 0;
 let ballHistory = [];
 const MAX_TRAIL_MS = 1500;
 const TRAIL_MAX_POINTS = 30;
+const BALL_DIAMETER_M = 0.21; // ขนาดเส้นผ่านศูนย์กลางลูกวอลเลย์บอลมาตรฐาน (เมตร)
 
 const speak = text => {
   if (muted || !window.speechSynthesis) return;
@@ -301,6 +310,26 @@ function detectAndTrackBall(p, o, W, now) {
       const cx = b.originX + b.width / 2;
       const cy = b.originY + b.height / 2;
       const r = Math.max(b.width, b.height) / 2;
+
+      // คำนวณความเร็วลูกบอล (กม./ชม.) เทียบกับขนาดลูกบอลจริง
+      if (prevBallRaw) {
+        const dt = (now - prevBallRaw.t) / 1000;
+        if (dt > 0.02 && dt < 0.4) {
+          const pxDist = Math.hypot(cx - prevBallRaw.x, cy - prevBallRaw.y);
+          const avgDiaPx = (r + prevBallRaw.r);
+          const metersPerPx = BALL_DIAMETER_M / (avgDiaPx || 1);
+          const kmh = (pxDist * metersPerPx / dt) * 3.6;
+          // กรองค่ากระโดดผิดปกติ (เกิน 130 กม./ชม.)
+          if (kmh >= 2 && kmh <= 130) {
+            currentKmh = currentKmh ? currentKmh * 0.4 + kmh * 0.6 : kmh;
+            if (ballState === 'released' && currentKmh > peakKmh) {
+              peakKmh = currentKmh;
+            }
+          }
+        }
+      }
+      prevBallRaw = { x: cx, y: cy, r, t: now };
+
       lastBall = lastBall && now - lastBall.t < 300
         ? { x: lastBall.x * 0.3 + cx * 0.7, y: lastBall.y * 0.3 + cy * 0.7, r: lastBall.r * 0.4 + r * 0.6, t: now }
         : { x: cx, y: cy, r, t: now };
@@ -308,17 +337,29 @@ function detectAndTrackBall(p, o, W, now) {
 
       const far = Math.min(dist(lastBall, p[15]), dist(lastBall, p[16])) / T;
       if (far < 0.85) {
-        if (ballState !== 'held') ballHistory = [];
+        if (ballState !== 'held') {
+          ballHistory = [];
+          peakKmh = 0;
+        }
         ballState = 'held';
         heldScore = Math.round(smoothScore ?? 0);
         dot.className = 'dot locked';
         $('tip').textContent = 'เจอลูกแล้ว เตรียมปล่อยบอล';
       } else if (far > 1.15 && ballState === 'held') {
         ballState = 'released';
+        peakKmh = currentKmh;
         dot.className = 'dot released';
-        const msg = `ความถูกต้อง ${heldScore} เปอร์เซ็นต์`;
-        $('tip').textContent = `ปล่อยบอลแล้ว • ${heldScore}%`;
+        const sp = Math.round(peakKmh || currentKmh);
+        const msg = sp > 0
+          ? `ความถูกต้อง ${heldScore} เปอร์เซ็นต์ ความเร็ว ${sp} กิโลเมตรต่อชั่วโมง`
+          : `ความถูกต้อง ${heldScore} เปอร์เซ็นต์`;
+        $('tip').textContent = sp > 0 ? `ปล่อยแล้ว • ${heldScore}% • ${sp} กม./ชม.` : `ปล่อยบอลแล้ว • ${heldScore}%`;
         speak(msg);
+      }
+
+      const shownSpd = ballState === 'released' ? Math.max(peakKmh, currentKmh) : currentKmh;
+      if (shownSpd >= 2) {
+        $('spd').textContent = Math.round(shownSpd);
       }
 
       ballHistory.push({ x: lastBall.x, y: lastBall.y, t: now, released: ballState === 'released' });
@@ -327,6 +368,8 @@ function detectAndTrackBall(p, o, W, now) {
       missFrames++;
       if (missFrames > 3) {
         lastBall = null;
+        prevBallRaw = null;
+        currentKmh = 0;
         if (ballState === 'released' && missFrames > 8) {
           ballState = 'idle';
           dot.className = 'dot';
@@ -344,6 +387,16 @@ function detectAndTrackBall(p, o, W, now) {
     g.beginPath();
     g.arc(lastBall.x, lastBall.y, lastBall.r, 0, Math.PI * 2);
     g.stroke();
+
+    // วาดป้ายความเร็วข้างลูกบอล (กลับด้านให้ตัวหนังสืออ่านออกเวลาใช้กล้องหน้า)
+    if (currentKmh >= 5) {
+      g.translate(lastBall.x, lastBall.y - lastBall.r - 10);
+      if (facing === 'user') g.scale(-1, 1);
+      g.font = `600 ${Math.max(12, Math.round(W / 32))}px Kanit, sans-serif`;
+      g.textAlign = 'center';
+      g.fillStyle = '#38bdf8';
+      g.fillText(`${Math.round(currentKmh)} กม./ชม.`, 0, 0);
+    }
     g.restore();
   }
 }
@@ -410,6 +463,10 @@ $('drill').onchange = () => {
   ballState = 'idle';
   ballHistory = [];
   lastBall = null;
+  prevBallRaw = null;
+  currentKmh = 0;
+  peakKmh = 0;
+  $('spd').textContent = '--';
   $('ballDot').className = 'dot';
 };
 
@@ -439,6 +496,7 @@ $('flip').onclick = () => {
   facing = facing === 'user' ? 'environment' : 'user';
   ballHistory = [];
   lastBall = null;
+  prevBallRaw = null;
   if (v.srcObject) cam().catch(() => $('tip').textContent = 'สลับกล้องไม่ได้');
 };
 
