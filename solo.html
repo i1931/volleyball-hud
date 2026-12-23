@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>โค้ชวอลเลย์ของฉัน</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;font-family:Kanit,sans-serif}
+html,body{height:100%;background:#1b1233;color:#fff}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+main{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+section{background:#1b1233cc;border:3px solid #ffd23f;border-radius:20px;padding:12px;text-align:center}
+h1{font-size:22px;color:#ffd23f}
+#time{font-size:64px;font-weight:600;line-height:1.1}
+#tip{font-size:28px;font-weight:600;min-height:2.6em}
+.row{display:flex;gap:8px;margin-top:8px}
+input,select,button{flex:1;min-width:0;font-size:18px;padding:10px;border-radius:12px;border:0;background:#fff;color:#1b1233}
+button{background:#ffd23f;font-weight:600}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<main>
+<section><h1 id="title">โค้ชวอลเลย์ของฉัน</h1><div id="time">00:30</div><div id="round">พร้อมฝึก</div></section>
+<section>
+<div id="tip" aria-live="polite">ตั้งมือถือให้เห็นทั้งตัว แล้วกดเริ่ม</div>
+<div class="row"><input id="name" placeholder="ชื่อของคุณ" maxlength="12"><select id="drill" aria-label="ท่าฝึก"><option value="0">อันเดอร์</option><option value="1">เซต</option><option value="2">เสิร์ฟมือล่าง</option></select></div>
+<div class="row"><button id="go">เริ่มฝึก</button></div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const D=[
+['ย่อเข่า เท้ากว้างเท่าไหล่','ประสานมือ แขนเหยียดตรง','รับลูกด้วยท่อนแขนเหนือข้อมือ','ส่งแรงจากขา ไม่เหวี่ยงแขนแรง'],
+['ยกมือเหนือหน้าผาก กางนิ้วเป็นรูปถ้วย','งอเข่าและข้อศอกเล็กน้อย','สัมผัสลูกด้วยนิ้ว ไม่ใช่ฝ่ามือ','เหยียดแขนและขาส่งตามลูก'],
+['ยืนให้เท้าตรงข้ามมือตีอยู่ข้างหน้า','ถือลูกระดับเอว หน้ามือตี','เหวี่ยงแขนตรง ตามองลูก','ตีใต้ลูกด้วยส้นมือ แล้วส่งแขนตาม']];
+let timer;
+const say=s=>{$('tip').textContent=s;if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='th-TH';speechSynthesis.speak(u)}};
+const stop=()=>{clearInterval(timer);timer=null;$('go').textContent='เริ่มฝึก'};
+$('go').onclick=async()=>{
+ if(timer){stop();say('หยุดพัก');return}
+ say('เตรียมตัว ถอยออกไปให้เห็นทั้งตัว');
+ try{if(!$('v').srcObject)$('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}})}catch{say('เปิดกล้องไม่ได้ กดอนุญาตกล้องก่อน');return}
+ if(timer)return;
+ const tips=D[$('drill').value];$('title').textContent=($('name').value||'ฉัน')+' ฝึก'+$('drill').selectedOptions[0].text;
+ let left=8,n=-1;$('go').textContent='หยุด';
+ const show=()=>{$('time').textContent='00:'+String(left).padStart(2,'0');$('round').textContent=n<0?'เตรียมตัว':'ข้อ '+(n+1)+' จาก '+tips.length};
+ show();
+ timer=setInterval(()=>{if(--left<=0){if(++n===tips.length){stop();$('round').textContent='ฝึกครบแล้ว';$('time').textContent='00:00';say('เก่งมาก ฝึกครบแล้ว');return}left=30;say(tips[n])}show()},1000);
+};
+</script>
+</body>
+</html>
