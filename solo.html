@@ -8,64 +8,74 @@
 <style>
 *{box-sizing:border-box;margin:0;font-family:Kanit,sans-serif}
 html,body{height:100%;background:#1b1233;color:#fff}
-video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
-main{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
-section{background:#1b1233cc;border:3px solid #ffd23f;border-radius:20px;padding:10px;text-align:center}
-#pct{font-size:72px;font-weight:600;line-height:1.1;color:#ffd23f}
-#tip{font-size:24px;font-weight:600}
-#list{font-size:15px;margin:4px 0}
-.row{display:flex;gap:8px}
-select,button{flex:1;font-size:18px;padding:10px;border-radius:12px;border:0;background:#fff;color:#1b1233}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#stage{flex:1;min-height:0;position:relative}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.front video,.front canvas{transform:scaleX(-1)}
+header{display:flex;gap:10px;align-items:center;padding:4px 10px}
+#pct{font-size:36px;font-weight:600;color:#ffd23f}
+#tip{flex:1;font-size:17px}
+#list{font-size:12px;text-align:center}
+.row{display:flex;gap:6px;padding:6px}
+select,button,a{flex:1;min-width:0;font-size:15px;padding:8px 2px;border-radius:10px;border:0;background:#fff;color:#1b1233;text-align:center;text-decoration:none}
 button{background:#ffd23f;font-weight:600}
 </style>
 </head>
 <body>
-<video id="v" playsinline muted autoplay></video>
-<canvas id="c"></canvas>
-<main>
-<section><div id="pct">--%</div><div id="list">ความถูกต้องของท่า</div></section>
-<section>
-<div id="tip">ตั้งมือถือให้เห็นทั้งตัว ยืนเฉียงนิดๆ</div>
-<div class="row"><select id="drill" aria-label="ท่าฝึก"><option value="0">อันเดอร์</option><option value="1">เซต</option><option value="2">เตรียมเสิร์ฟ</option></select><button id="go">เปิดกล้องหน้า</button></div>
-</section>
-</main>
+<header><div id="pct">--%</div><div id="tip">ตั้งมือถือด้านข้าง ให้เห็นทั้งตัว</div></header>
+<div id="stage" class="front"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas></div>
+<div id="list"></div>
+<div class="row"><select id="drill" aria-label="ท่าฝึก"><option value="0">อันเดอร์</option><option value="1">เซต</option><option value="2">เสิร์ฟ</option></select><button id="go">เปิดกล้อง</button><button id="flip">สลับกล้อง</button><a href="./">แข่ง 1v1 / 2v2</a></div>
 <script type="module">
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
 const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-let ai,last=-1,smooth=null,spoke=0;
+let ai,ballAI,last=-1,smooth=null,facing='user',held=null,n=0;
+const speak=t=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='th-TH';speechSynthesis.speak(u)};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const ang=(a,b,d)=>{const x=Math.abs(Math.atan2(a.y-b.y,a.x-b.x)-Math.atan2(d.y-b.y,d.x-b.x))*180/Math.PI;return x>180?360-x:x};
 const fit=(x,lo,hi,tol)=>Math.max(0,100*(1-Math.max(lo-x,x-hi,0)/tol));
-function judge(p,d){
- const w=dist(p[11],p[12])||1,knee=(ang(p[23],p[25],p[27])+ang(p[24],p[26],p[28]))/2,L=ang(p[11],p[13],p[15]),R=ang(p[12],p[14],p[16]),hands=dist(p[15],p[16])/w;
- if(d===0)return[['ย่อเข่า',fit(knee,100,150,40),knee>150?'ย่อเข่าลงอีก':'ยืดเข่าขึ้นนิด'],['แขนตรง',fit(Math.min(L,R),160,180,50),'เหยียดแขนให้ตรง'],['มือชิดกัน',fit(hands,0,.5,1),'ประสานมือให้ชิดกัน'],['เท้ากว้าง',fit(dist(p[27],p[28])/w,1,1.8,.8),'ยืนเท้ากว้างประมาณไหล่']];
- if(d===1)return[['มือเหนือหน้า',fit((p[0].y-(p[15].y+p[16].y)/2)/w,.1,1,.8),'ยกมือไว้เหนือหน้าผาก'],['งอศอก',fit((L+R)/2,60,130,50),'งอศอกให้พอดี'],['มือห่างพอดี',fit(hands,.2,1,.8),'ห่างมือประมาณหนึ่งลูกบอล'],['ย่อเข่า',fit(knee,130,170,35),'ย่อเข่าเล็กน้อย']];
- return[['แขนตีตรง',fit(Math.max(L,R),155,180,50),'เหยียดแขนที่ใช้ตีให้ตรง'],['ถือลูกระดับเอว',fit(Math.min(Math.abs(p[15].y-p[23].y),Math.abs(p[16].y-p[24].y))/w,0,.5,.8),'ถือลูกไว้ระดับเอว'],['ย่อเข่า',fit(knee,140,170,30),'ย่อเข่าเล็กน้อย']];
+function judge(p,d,o){
+ const[sh,el,wr,hip,kn,an]=[11,13,15,23,25,27].map(i=>p[i+o]),T=dist(sh,hip)||1,knee=ang(hip,kn,an),elbow=ang(sh,el,wr),K=(lo,hi)=>fit(knee,lo,hi,40);
+ if(d===0)return[['ย่อเข่า',K(100,150),knee>150?'ย่อเข่าลงอีก':'ยืดเข่าขึ้นนิด'],['แขนตรง',fit(elbow,160,180,50),'เหยียดแขนให้ตรง'],['มุมแขนกับตัว',fit(ang(hip,sh,wr),30,90,40),'ยื่นแขนไปข้างหน้าให้พอดี']];
+ if(d===1)return[['มือเหนือหน้า',fit((p[0].y-wr.y)/T,.05,.7,.6),'ยกมือเหนือหน้าผาก'],['งอศอก',fit(elbow,60,130,50),'งอศอกให้พอดี'],['ย่อเข่า',K(130,170),'ย่อเข่าเล็กน้อย']];
+ return[['แขนตรง',fit(elbow,150,180,50),'เหยียดแขนให้ตรง'],['ย่อเข่า',K(140,175),'ย่อเข่าเล็กน้อย']];
 }
 function frame(){
  requestAnimationFrame(frame);
  if(v.currentTime===last||!v.videoWidth)return;last=v.currentTime;
  const W=c.width=v.videoWidth,H=c.height=v.videoHeight,pose=ai.detectForVideo(v,performance.now()).landmarks[0];
- const need=[11,12,13,14,15,16,23,24,25,26,27,28];
+ const sum=o=>pose?[11,13,15,23,25,27].reduce((a,i)=>a+pose[i+o].visibility,0):0,o=sum(1)>sum(0)?1:0,need=[11,13,15,23,25,27].map(i=>i+o);
  if(!pose||need.some(i=>pose[i].visibility<.5)){smooth=null;$('pct').textContent='--%';$('list').textContent='';$('tip').textContent='ถอยออกไปให้เห็นทั้งตัว';return}
- const p=pose.map(q=>({x:q.x*W,y:q.y*H})),r=judge(p,+$('drill').value),score=r.reduce((s,a)=>s+a[1],0)/r.length;
+ const p=pose.map(q=>({x:q.x*W,y:q.y*H})),r=judge(p,+$('drill').value,o),score=r.reduce((s,a)=>s+a[1],0)/r.length;
  smooth=smooth===null?score:smooth*.85+score*.15;
  g.strokeStyle=smooth>=80?'#4dff88':smooth>=50?'#ffd23f':'#ff6b6b';g.lineWidth=W/100;
- for(const[a,b]of[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]]){g.beginPath();g.moveTo(p[a].x,p[a].y);g.lineTo(p[b].x,p[b].y);g.stroke()}
+ for(const[a,b]of[[11,13],[13,15],[11,23],[23,25],[25,27]]){g.beginPath();g.moveTo(p[a+o].x,p[a+o].y);g.lineTo(p[b+o].x,p[b+o].y);g.stroke()}
  $('pct').textContent=Math.round(smooth)+'%';
  $('list').textContent=r.map(a=>a[0]+' '+Math.round(a[1])+'%').join(' | ');
  const bad=r.reduce((m,a)=>a[1]<m[1]?a:m),msg=bad[1]>=80?'ท่าดีมาก ค้างไว้':bad[2];
- $('tip').textContent=msg;
- if(performance.now()-spoke>5000&&window.speechSynthesis){spoke=performance.now();const u=new SpeechSynthesisUtterance(msg);u.lang='th-TH';speechSynthesis.speak(u)}
+ if(held===null)$('tip').textContent=msg;
+ ball(p,o,W);
 }
-$('drill').onchange=()=>smooth=null;
+function ball(p,o,W){
+ if(++n%3)return;
+ const d=ballAI.detectForVideo(v,performance.now()).detections[0];if(!d)return;
+ const b=d.boundingBox,q={x:b.originX+b.width/2,y:b.originY+b.height/2},T=dist(p[11+o],p[23+o])||1,far=dist(q,p[15+o])/T;
+ g.strokeStyle='#fff';g.lineWidth=W/150;g.strokeRect(b.originX,b.originY,b.width,b.height);
+ if(far<.8){held=Math.round(smooth);$('tip').textContent='เจอลูกแล้ว'}
+ else if(far>1.4&&held!==null){const t='ความถูกต้อง '+held+' เปอร์เซ็นต์';$('tip').textContent=t;speak(t);held=null}
+}
+$('drill').onchange=()=>{smooth=null;held=null};
+const cam=async()=>{v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});$('stage').className=facing==='user'?'front':'';await v.play()};
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';if(v.srcObject)cam().catch(()=>$('tip').textContent='สลับกล้องไม่ได้')};
 $('go').onclick=async()=>{
  const b=$('go');b.disabled=true;b.textContent='กำลังโหลด…';
  try{
   window.speechSynthesis?.speak(new SpeechSynthesisUtterance(''));
-  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await v.play();
-  const{FilesetResolver,PoseLandmarker}=await import(CDN+'/vision_bundle.mjs');
-  ai=await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(CDN+'/wasm'),{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});
+  await cam();
+  const{FilesetResolver,PoseLandmarker,ObjectDetector}=await import(CDN+'/vision_bundle.mjs');
+  const files=await FilesetResolver.forVisionTasks(CDN+'/wasm');
+  ballAI=await ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'},runningMode:'VIDEO',categoryAllowlist:['sports ball'],scoreThreshold:.25,maxResults:1});
+  ai=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});
   b.hidden=true;frame();
  }catch(e){b.disabled=false;b.textContent='ลองอีกครั้ง';$('tip').textContent='เปิดไม่ได้ เช็กสิทธิ์กล้องและอินเทอร์เน็ต'}
 };
