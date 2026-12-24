@@ -167,7 +167,6 @@ const MAX_TRAIL_MS = 1400;
 const TRAIL_MAX_POINTS = 24;
 const BALL_DIAMETER_M = 0.21;
 
-// แคชข้อความ UI จะได้ไม่เขียน DOM ซ้ำทุกเฟรม
 let lastTip = '', lastPctText = '', lastListHtml = '', lastSpdText = '';
 const setTip = t => { if (t !== lastTip) { lastTip = t; $('tip').textContent = t; } };
 const setPct = (t, col) => {
@@ -229,17 +228,16 @@ const FULL_BONES = [
   [24, 26], [26, 28], [28, 32]
 ];
 
+// วาดโครงกระดูกสีตามคะแนนให้ครบทั้งตัว (หัว ไหล่ แขน ลำตัว สะโพก ขา เท้า)
 function drawFullSkeleton(rawPose, p, o, W, color) {
-  const isMainIdx = i => i === 11 + o || i === 13 + o || i === 15 + o || i === 23 + o || i === 25 + o || i === 27 + o || i === 31 + o;
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  g.strokeStyle = color;
+  g.lineWidth = 3.5;
 
   for (let k = 0; k < FULL_BONES.length; k++) {
     const [a, b] = FULL_BONES[k];
     if ((rawPose[a]?.visibility ?? 0) < 0.2 || (rawPose[b]?.visibility ?? 0) < 0.2) continue;
-    const main = isMainIdx(a) && isMainIdx(b);
-    g.strokeStyle = main ? color : 'rgba(241, 245, 249, 0.4)';
-    g.lineWidth = main ? 3.5 : 2;
     g.beginPath();
     g.moveTo(p[a].x, p[a].y);
     g.lineTo(p[b].x, p[b].y);
@@ -248,8 +246,7 @@ function drawFullSkeleton(rawPose, p, o, W, color) {
 
   if ((rawPose[0]?.visibility ?? 0) >= 0.25) {
     const headR = Math.max(6, dist(p[11], p[12]) * 0.28);
-    g.strokeStyle = 'rgba(241, 245, 249, 0.55)';
-    g.lineWidth = 2;
+    g.lineWidth = 3;
     g.beginPath();
     g.arc(p[0].x, p[0].y, headR, 0, Math.PI * 2);
     g.stroke();
@@ -259,7 +256,7 @@ function drawFullSkeleton(rawPose, p, o, W, color) {
   for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
     if ((rawPose[i]?.visibility ?? 0) < 0.25) continue;
     g.beginPath();
-    g.arc(p[i].x, p[i].y, isMainIdx(i) ? 3.2 : 2, 0, Math.PI * 2);
+    g.arc(p[i].x, p[i].y, 3.2, 0, Math.PI * 2);
     g.fill();
   }
 }
@@ -287,7 +284,6 @@ function drawBallTrail(now) {
 
 function detectAndTrackBall(p, o, W, now) {
   if (!trackBall) return;
-  // รันตัวจับบอลทุก 6 เฟรม เพื่อลดดีเลย์ให้เหลือน้อยที่สุด
   const shouldDetect = (++frameCount % 6 === 0);
   const T = dist(p[11 + o], p[23 + o]) || 1;
   const dot = $('ballDot');
