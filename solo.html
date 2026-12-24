@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>โค้ชวอลเลย์ของฉัน</title>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0b1120;
-    --surface: rgba(15, 23, 42, 0.72);
+    --surface: rgba(15, 23, 42, 0.88);
     --surface-solid: #1e293b;
-    --border: rgba(148, 163, 184, 0.18);
+    --border: rgba(148, 163, 184, 0.2);
     --text: #f1f5f9;
     --muted: #94a3b8;
     --good: #34d399;
@@ -38,70 +38,69 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
+    will-change: transform;
   }
   .front video, .front canvas { transform: scaleX(-1); }
 
   .hud-top {
     position: absolute;
-    top: 12px; left: 12px; right: 12px;
+    top: 10px; left: 10px; right: 10px;
     display: flex; align-items: center; gap: 8px;
     z-index: 10; pointer-events: none;
   }
   .stat-badge {
-    min-width: 68px; padding: 6px 10px; border-radius: 16px;
-    background: var(--surface); backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    min-width: 64px; padding: 5px 8px; border-radius: 14px;
+    background: var(--surface);
     border: 1px solid var(--border); text-align: center;
   }
-  #pct { font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--muted); }
-  #spd { font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--accent); }
+  #pct { font-size: 22px; font-weight: 600; line-height: 1.1; color: var(--muted); }
+  #spd { font-size: 22px; font-weight: 600; line-height: 1.1; color: var(--accent); }
   .stat-label { font-size: 10px; color: var(--muted); }
   .tip-pill {
-    flex: 1; min-width: 0; padding: 10px 12px; border-radius: 16px;
-    background: var(--surface); backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    flex: 1; min-width: 0; padding: 8px 10px; border-radius: 14px;
+    background: var(--surface);
     border: 1px solid var(--border); font-size: 13px;
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 7px;
   }
   .dot {
     width: 8px; height: 8px; border-radius: 50%;
     background: #64748b; flex-shrink: 0;
   }
-  .dot.locked { background: var(--good); box-shadow: 0 0 8px var(--good); }
-  .dot.released { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot.locked { background: var(--good); }
+  .dot.released { background: var(--accent); }
 
   .dock {
-    background: rgba(11, 17, 32, 0.94);
+    background: #0f172a;
     border-top: 1px solid var(--border);
-    padding: 10px 12px 12px;
-    display: flex; flex-direction: column; gap: 8px; z-index: 10;
+    padding: 8px 10px 10px;
+    display: flex; flex-direction: column; gap: 7px; z-index: 10;
   }
-  #list { display: flex; gap: 6px; min-height: 28px; }
+  #list { display: flex; gap: 6px; min-height: 26px; }
   .chip {
-    flex: 1; background: rgba(30, 41, 59, 0.85);
-    border: 1px solid var(--border); border-radius: 10px;
-    padding: 4px 6px; font-size: 12px; text-align: center;
+    flex: 1; background: #1e293b;
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 3px 6px; font-size: 12px; text-align: center;
     color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .chip strong { color: var(--text); font-weight: 500; }
 
-  .row { display: flex; gap: 6px; align-items: stretch; }
+  .row { display: flex; gap: 5px; align-items: stretch; }
   select, button, a {
-    flex: 1; min-width: 0; font-size: 14px; font-weight: 500;
-    padding: 10px 6px; border-radius: 12px;
+    flex: 1; min-width: 0; font-size: 13px; font-weight: 500;
+    padding: 9px 4px; border-radius: 11px;
     border: 1px solid var(--border); background: var(--surface-solid);
     color: var(--text); text-align: center; text-decoration: none; cursor: pointer;
   }
   #go {
-    background: linear-gradient(135deg, #0ea5e9, #2563eb);
-    border: 0; color: #fff; font-weight: 600; flex: 1.4;
+    background: #0284c7;
+    border: 0; color: #fff; font-weight: 600; flex: 1.3;
   }
-  .icon-btn { flex: 0.55; font-size: 15px; }
-  .icon-btn.off { opacity: 0.45; }
+  .icon-btn { flex: 0.48; font-size: 15px; }
+  .icon-btn.off { opacity: 0.4; }
   .link-btn {
-    background: rgba(56, 189, 248, 0.12); color: var(--accent);
-    border-color: rgba(56, 189, 248, 0.28);
-    display: flex; align-items: center; justify-content: center; font-size: 13px;
+    background: rgba(56, 189, 248, 0.14); color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.3);
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
   }
 </style>
 </head>
@@ -135,9 +134,10 @@
       <option value="2">เสิร์ฟ</option>
     </select>
     <button id="go">เปิดกล้อง</button>
+    <button id="ballToggle" class="icon-btn" title="เปิด/ปิดจับบอล">🏐</button>
     <button id="flip" class="icon-btn" title="สลับกล้อง">🔄</button>
     <button id="mute" class="icon-btn" title="เปิด/ปิดเสียง">🔊</button>
-    <a href="./" class="link-btn">1v1 / 2v2</a>
+    <a href="./" class="link-btn">1v1/2v2</a>
   </div>
 </div>
 
@@ -151,6 +151,7 @@ let lastVideoTime = -1;
 let smoothScore = null;
 let facing = 'user';
 let muted = false;
+let trackBall = true;
 let running = false;
 
 let ballState = 'idle';
@@ -162,16 +163,26 @@ let peakKmh = 0;
 let missFrames = 0;
 let frameCount = 0;
 let ballHistory = [];
-const MAX_TRAIL_MS = 1500;
-const TRAIL_MAX_POINTS = 30;
-const BALL_DIAMETER_M = 0.21; // ขนาดเส้นผ่านศูนย์กลางลูกวอลเลย์บอลมาตรฐาน (เมตร)
+const MAX_TRAIL_MS = 1400;
+const TRAIL_MAX_POINTS = 24;
+const BALL_DIAMETER_M = 0.21;
+
+// แคชข้อความ UI จะได้ไม่เขียน DOM ซ้ำทุกเฟรม
+let lastTip = '', lastPctText = '', lastListHtml = '', lastSpdText = '';
+const setTip = t => { if (t !== lastTip) { lastTip = t; $('tip').textContent = t; } };
+const setPct = (t, col) => {
+  if (t !== lastPctText) { lastPctText = t; $('pct').textContent = t; }
+  if (col) $('pct').style.color = col;
+};
+const setList = h => { if (h !== lastListHtml) { lastListHtml = h; $('list').innerHTML = h; } };
+const setSpd = t => { if (t !== lastSpdText) { lastSpdText = t; $('spd').textContent = t; } };
 
 const speak = text => {
   if (muted || !window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'th-TH';
-  u.rate = 1.05;
+  u.rate = 1.1;
   speechSynthesis.speak(u);
 };
 
@@ -209,26 +220,26 @@ function judge(p, d, o) {
   ];
 }
 
-function drawFullSkeleton(rawPose, p, o, W, color) {
-  const fullBones = [
-    [11, 12], [23, 24],
-    [11, 13], [13, 15],
-    [12, 14], [14, 16],
-    [11, 23], [12, 24],
-    [23, 25], [25, 27], [27, 31],
-    [24, 26], [26, 28], [28, 32]
-  ];
-  const primarySet = new Set([11 + o, 13 + o, 15 + o, 23 + o, 25 + o, 27 + o, 31 + o]);
+const FULL_BONES = [
+  [11, 12], [23, 24],
+  [11, 13], [13, 15],
+  [12, 14], [14, 16],
+  [11, 23], [12, 24],
+  [23, 25], [25, 27], [27, 31],
+  [24, 26], [26, 28], [28, 32]
+];
 
-  g.save();
+function drawFullSkeleton(rawPose, p, o, W, color) {
+  const isMainIdx = i => i === 11 + o || i === 13 + o || i === 15 + o || i === 23 + o || i === 25 + o || i === 27 + o || i === 31 + o;
   g.lineCap = 'round';
   g.lineJoin = 'round';
 
-  for (const [a, b] of fullBones) {
+  for (let k = 0; k < FULL_BONES.length; k++) {
+    const [a, b] = FULL_BONES[k];
     if ((rawPose[a]?.visibility ?? 0) < 0.2 || (rawPose[b]?.visibility ?? 0) < 0.2) continue;
-    const isMain = primarySet.has(a) && primarySet.has(b);
-    g.strokeStyle = isMain ? color : 'rgba(241, 245, 249, 0.42)';
-    g.lineWidth = isMain ? Math.max(3, W / 100) : Math.max(2, W / 160);
+    const main = isMainIdx(a) && isMainIdx(b);
+    g.strokeStyle = main ? color : 'rgba(241, 245, 249, 0.4)';
+    g.lineWidth = main ? 3.5 : 2;
     g.beginPath();
     g.moveTo(p[a].x, p[a].y);
     g.lineTo(p[b].x, p[b].y);
@@ -236,58 +247,48 @@ function drawFullSkeleton(rawPose, p, o, W, color) {
   }
 
   if ((rawPose[0]?.visibility ?? 0) >= 0.25) {
-    const shDist = dist(p[11], p[12]);
-    const headR = Math.max(6, shDist * 0.28);
+    const headR = Math.max(6, dist(p[11], p[12]) * 0.28);
     g.strokeStyle = 'rgba(241, 245, 249, 0.55)';
-    g.lineWidth = Math.max(2, W / 160);
+    g.lineWidth = 2;
     g.beginPath();
     g.arc(p[0].x, p[0].y, headR, 0, Math.PI * 2);
     g.stroke();
   }
 
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#fff';
   for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
     if ((rawPose[i]?.visibility ?? 0) < 0.25) continue;
     g.beginPath();
-    g.arc(p[i].x, p[i].y, primarySet.has(i) ? Math.max(3, W / 110) : Math.max(2, W / 160), 0, Math.PI * 2);
+    g.arc(p[i].x, p[i].y, isMainIdx(i) ? 3.2 : 2, 0, Math.PI * 2);
     g.fill();
   }
-  g.restore();
 }
 
-function drawBallTrail(now, W) {
+function drawBallTrail(now) {
   ballHistory = ballHistory.filter(pt => now - pt.t < MAX_TRAIL_MS);
   if (ballHistory.length < 2) return;
 
-  g.save();
   g.lineCap = 'round';
-  g.lineJoin = 'round';
   for (let i = 1; i < ballHistory.length; i++) {
     const a = ballHistory[i - 1], b = ballHistory[i];
     const age = 1 - (now - b.t) / MAX_TRAIL_MS;
     if (age <= 0) continue;
 
     g.strokeStyle = b.released
-      ? `rgba(56, 189, 248, ${(age * 0.7).toFixed(2)})`
-      : `rgba(52, 211, 153, ${(age * 0.35).toFixed(2)})`;
-    g.lineWidth = Math.max(5, (W / 45) * age);
-    g.beginPath();
-    g.moveTo(a.x, a.y);
-    g.lineTo(b.x, b.y);
-    g.stroke();
-
-    g.strokeStyle = `rgba(255, 255, 255, ${(age * 0.95).toFixed(2)})`;
-    g.lineWidth = Math.max(2, (W / 120) * age);
+      ? `rgba(56, 189, 248, ${(age * 0.8).toFixed(2)})`
+      : `rgba(52, 211, 153, ${(age * 0.4).toFixed(2)})`;
+    g.lineWidth = Math.max(3, 8 * age);
     g.beginPath();
     g.moveTo(a.x, a.y);
     g.lineTo(b.x, b.y);
     g.stroke();
   }
-  g.restore();
 }
 
 function detectAndTrackBall(p, o, W, now) {
-  const shouldDetect = (++frameCount % 4 === 0);
+  if (!trackBall) return;
+  // รันตัวจับบอลทุก 6 เฟรม เพื่อลดดีเลย์ให้เหลือน้อยที่สุด
+  const shouldDetect = (++frameCount % 6 === 0);
   const T = dist(p[11 + o], p[23 + o]) || 1;
   const dot = $('ballDot');
 
@@ -300,7 +301,7 @@ function detectAndTrackBall(p, o, W, now) {
       const ratio = b.width / b.height;
       if (ratio < 0.6 || ratio > 1.65) continue;
       const sizeRatio = b.width / T;
-      if (sizeRatio < 0.12 || sizeRatio > 1.15) continue;
+      if (sizeRatio < 0.1 || sizeRatio > 1.2) continue;
       best = d;
       break;
     }
@@ -311,58 +312,42 @@ function detectAndTrackBall(p, o, W, now) {
       const cy = b.originY + b.height / 2;
       const r = Math.max(b.width, b.height) / 2;
 
-      // คำนวณความเร็วลูกบอล (กม./ชม.) เทียบกับขนาดลูกบอลจริง
       if (prevBallRaw) {
         const dt = (now - prevBallRaw.t) / 1000;
-        if (dt > 0.02 && dt < 0.4) {
+        if (dt > 0.03 && dt < 0.5) {
           const pxDist = Math.hypot(cx - prevBallRaw.x, cy - prevBallRaw.y);
-          const avgDiaPx = (r + prevBallRaw.r);
-          const metersPerPx = BALL_DIAMETER_M / (avgDiaPx || 1);
+          const metersPerPx = BALL_DIAMETER_M / ((r + prevBallRaw.r) || 1);
           const kmh = (pxDist * metersPerPx / dt) * 3.6;
-          // กรองค่ากระโดดผิดปกติ (เกิน 130 กม./ชม.)
           if (kmh >= 2 && kmh <= 130) {
-            currentKmh = currentKmh ? currentKmh * 0.4 + kmh * 0.6 : kmh;
-            if (ballState === 'released' && currentKmh > peakKmh) {
-              peakKmh = currentKmh;
-            }
+            currentKmh = currentKmh ? currentKmh * 0.35 + kmh * 0.65 : kmh;
+            if (ballState === 'released' && currentKmh > peakKmh) peakKmh = currentKmh;
           }
         }
       }
       prevBallRaw = { x: cx, y: cy, r, t: now };
-
-      lastBall = lastBall && now - lastBall.t < 300
-        ? { x: lastBall.x * 0.3 + cx * 0.7, y: lastBall.y * 0.3 + cy * 0.7, r: lastBall.r * 0.4 + r * 0.6, t: now }
-        : { x: cx, y: cy, r, t: now };
+      lastBall = { x: cx, y: cy, r, t: now };
       missFrames = 0;
 
       const far = Math.min(dist(lastBall, p[15]), dist(lastBall, p[16])) / T;
       if (far < 0.85) {
-        if (ballState !== 'held') {
-          ballHistory = [];
-          peakKmh = 0;
-        }
+        if (ballState !== 'held') { ballHistory = []; peakKmh = 0; }
         ballState = 'held';
         heldScore = Math.round(smoothScore ?? 0);
         dot.className = 'dot locked';
-        $('tip').textContent = 'เจอลูกแล้ว เตรียมปล่อยบอล';
+        setTip('เจอลูกแล้ว เตรียมปล่อยบอล');
       } else if (far > 1.15 && ballState === 'held') {
         ballState = 'released';
         peakKmh = currentKmh;
         dot.className = 'dot released';
         const sp = Math.round(peakKmh || currentKmh);
-        const msg = sp > 0
-          ? `ความถูกต้อง ${heldScore} เปอร์เซ็นต์ ความเร็ว ${sp} กิโลเมตรต่อชั่วโมง`
-          : `ความถูกต้อง ${heldScore} เปอร์เซ็นต์`;
-        $('tip').textContent = sp > 0 ? `ปล่อยแล้ว • ${heldScore}% • ${sp} กม./ชม.` : `ปล่อยบอลแล้ว • ${heldScore}%`;
-        speak(msg);
+        setTip(sp > 0 ? `ปล่อยแล้ว • ${heldScore}% • ${sp} กม./ชม.` : `ปล่อยบอลแล้ว • ${heldScore}%`);
+        speak(sp > 0 ? `ความถูกต้อง ${heldScore} เปอร์เซ็นต์ ความเร็ว ${sp} กิโลเมตรต่อชั่วโมง` : `ความถูกต้อง ${heldScore} เปอร์เซ็นต์`);
       }
 
       const shownSpd = ballState === 'released' ? Math.max(peakKmh, currentKmh) : currentKmh;
-      if (shownSpd >= 2) {
-        $('spd').textContent = Math.round(shownSpd);
-      }
+      if (shownSpd >= 2) setSpd(String(Math.round(shownSpd)));
 
-      ballHistory.push({ x: lastBall.x, y: lastBall.y, t: now, released: ballState === 'released' });
+      ballHistory.push({ x: cx, y: cy, t: now, released: ballState === 'released' });
       if (ballHistory.length > TRAIL_MAX_POINTS) ballHistory.shift();
     } else {
       missFrames++;
@@ -370,7 +355,7 @@ function detectAndTrackBall(p, o, W, now) {
         lastBall = null;
         prevBallRaw = null;
         currentKmh = 0;
-        if (ballState === 'released' && missFrames > 8) {
+        if (ballState === 'released' && missFrames > 6) {
           ballState = 'idle';
           dot.className = 'dot';
         }
@@ -378,26 +363,25 @@ function detectAndTrackBall(p, o, W, now) {
     }
   }
 
-  drawBallTrail(now, W);
+  drawBallTrail(now);
 
   if (lastBall && missFrames <= 2) {
-    g.save();
     g.strokeStyle = ballState === 'released' ? '#38bdf8' : '#34d399';
-    g.lineWidth = Math.max(2.5, W / 130);
+    g.lineWidth = 2.5;
     g.beginPath();
     g.arc(lastBall.x, lastBall.y, lastBall.r, 0, Math.PI * 2);
     g.stroke();
 
-    // วาดป้ายความเร็วข้างลูกบอล (กลับด้านให้ตัวหนังสืออ่านออกเวลาใช้กล้องหน้า)
     if (currentKmh >= 5) {
-      g.translate(lastBall.x, lastBall.y - lastBall.r - 10);
+      g.save();
+      g.translate(lastBall.x, lastBall.y - lastBall.r - 8);
       if (facing === 'user') g.scale(-1, 1);
-      g.font = `600 ${Math.max(12, Math.round(W / 32))}px Kanit, sans-serif`;
+      g.font = '600 12px Kanit, sans-serif';
       g.textAlign = 'center';
       g.fillStyle = '#38bdf8';
       g.fillText(`${Math.round(currentKmh)} กม./ชม.`, 0, 0);
+      g.restore();
     }
-    g.restore();
   }
 }
 
@@ -408,22 +392,18 @@ function frame() {
   lastVideoTime = v.currentTime;
 
   const W = v.videoWidth, H = v.videoHeight;
-  if (c.width !== W || c.height !== H) {
-    c.width = W;
-    c.height = H;
-  }
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   g.clearRect(0, 0, W, H);
 
   const now = performance.now();
   const pose = ai.detectForVideo(v, now).landmarks[0];
   if (!pose) {
     smoothScore = null;
-    $('pct').textContent = '--%';
-    $('pct').style.color = '#94a3b8';
-    $('list').innerHTML = '<div class="chip">ถอยออกไปให้เห็นทั้งตัว</div>';
-    if (ballState !== 'released') $('tip').textContent = 'ถอยออกไปให้เห็นทั้งตัว';
+    setPct('--%', '#94a3b8');
+    setList('<div class="chip">ถอยออกไปให้เห็นทั้งตัว</div>');
+    if (ballState !== 'released') setTip('ถอยออกไปให้เห็นทั้งตัว');
     $('ballDot').className = 'dot';
-    drawBallTrail(now, W);
+    drawBallTrail(now);
     return;
   }
 
@@ -433,25 +413,21 @@ function frame() {
 
   const r = judge(p, +$('drill').value, o);
   const score = r.reduce((s, a) => s + a[1], 0) / r.length;
-  smoothScore = smoothScore === null ? score : smoothScore * 0.8 + score * 0.2;
+  smoothScore = smoothScore === null ? score : smoothScore * 0.65 + score * 0.35;
   const color = smoothScore >= 80 ? '#34d399' : smoothScore >= 50 ? '#fbbf24' : '#fb7185';
   drawFullSkeleton(pose, p, o, W, color);
 
   const need = [11, 13, 15, 23, 25, 27].map(i => i + o);
   if (need.some(i => (pose[i]?.visibility ?? 0) < 0.35)) {
-    $('pct').textContent = '--%';
-    $('pct').style.color = '#94a3b8';
-    $('list').innerHTML = '<div class="chip">ถอยอีกนิดเพื่อให้คะแนนแม่นขึ้น</div>';
-    if (ballState !== 'released') $('tip').textContent = 'ถอยอีกนิดเพื่อให้เห็นแขน-ขาครบ';
+    setPct('--%', '#94a3b8');
+    setList('<div class="chip">ถอยอีกนิดเพื่อให้คะแนนแม่นขึ้น</div>');
+    if (ballState !== 'released') setTip('ถอยอีกนิดเพื่อให้เห็นแขน-ขาครบ');
   } else {
-    $('pct').textContent = Math.round(smoothScore) + '%';
-    $('pct').style.color = color;
-    $('list').innerHTML = r
-      .map(a => `<div class="chip">${a[0]} <strong>${Math.round(a[1])}%</strong></div>`)
-      .join('');
+    setPct(Math.round(smoothScore) + '%', color);
+    setList(r.map(a => `<div class="chip">${a[0]} <strong>${Math.round(a[1])}%</strong></div>`).join(''));
     if (ballState === 'idle') {
       const worst = r.reduce((m, a) => a[1] < m[1] ? a : m);
-      $('tip').textContent = worst[1] >= 80 ? 'ท่าดีมาก ค้างไว้ได้เลย' : worst[2];
+      setTip(worst[1] >= 80 ? 'ท่าดีมาก ค้างไว้ได้เลย' : worst[2]);
     }
   }
 
@@ -466,8 +442,18 @@ $('drill').onchange = () => {
   prevBallRaw = null;
   currentKmh = 0;
   peakKmh = 0;
-  $('spd').textContent = '--';
+  setSpd('--');
   $('ballDot').className = 'dot';
+};
+
+$('ballToggle').onclick = () => {
+  trackBall = !trackBall;
+  $('ballToggle').classList.toggle('off', !trackBall);
+  if (!trackBall) {
+    ballHistory = []; lastBall = null; prevBallRaw = null; currentKmh = 0;
+    ballState = 'idle'; setSpd('--'); $('ballDot').className = 'dot';
+    setTip('ปิดจับบอลแล้ว (โหมดลื่นสุด)');
+  }
 };
 
 $('mute').onclick = () => {
@@ -482,8 +468,8 @@ const cam = async () => {
   v.srcObject = await navigator.mediaDevices.getUserMedia({
     video: {
       facingMode: facing,
-      width: { ideal: 480 },
-      height: { ideal: 360 },
+      width: { ideal: 320 },
+      height: { ideal: 240 },
       frameRate: { ideal: 30, max: 30 }
     },
     audio: false
@@ -494,10 +480,8 @@ const cam = async () => {
 
 $('flip').onclick = () => {
   facing = facing === 'user' ? 'environment' : 'user';
-  ballHistory = [];
-  lastBall = null;
-  prevBallRaw = null;
-  if (v.srcObject) cam().catch(() => $('tip').textContent = 'สลับกล้องไม่ได้');
+  ballHistory = []; lastBall = null; prevBallRaw = null;
+  if (v.srcObject) cam().catch(() => setTip('สลับกล้องไม่ได้'));
 };
 
 async function createWithFallback(createFn) {
@@ -523,8 +507,8 @@ $('go').onclick = async () => {
         },
         runningMode: 'VIDEO',
         categoryAllowlist: ['sports ball'],
-        scoreThreshold: 0.28,
-        maxResults: 2
+        scoreThreshold: 0.26,
+        maxResults: 1
       })
     );
 
@@ -546,7 +530,7 @@ $('go').onclick = async () => {
     console.error(e);
     b.disabled = false;
     b.textContent = 'ลองอีกครั้ง';
-    $('tip').textContent = 'เปิดไม่ได้ เช็กสิทธิ์กล้องและอินเทอร์เน็ต';
+    setTip('เปิดไม่ได้ เช็กสิทธิ์กล้องและอินเทอร์เน็ต');
   }
 };
 </script>
